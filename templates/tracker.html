@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Analyse & Débrief IA — SmartFit AI</title>
+    <meta name="description" content="Rapport médical IA personnalisé basé sur votre historique de fatigue. Analyse hebdomadaire et recommandations Gemini.">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        /* Rendu Markdown simplifié pour le rapport IA */
+        .ai-report-body { line-height: 1.8; }
+        .ai-report-body strong, .ai-report-body b { color: var(--text-1); font-weight: 700; }
+        .ai-report-body p  { margin-bottom: 0.9rem; color: var(--text-2); }
+        .ai-report-body ul { margin: 0.5rem 0 1rem 1.2rem; }
+        .ai-report-body li { color: var(--text-2); margin-bottom: 0.4rem; }
+        .ai-report-body h2, .ai-report-body h3 { color: var(--cyan); font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.1em; margin: 1.2rem 0 0.5rem; }
+        .typing-cursor::after { content: '▌'; animation: blink 1s step-end infinite; }
+        @keyframes blink { 50% { opacity: 0; } }
+        .stat-chip { background: rgba(0,0,0,0.3); border: 1px solid var(--border); border-radius: 10px; padding: 1rem 1.2rem; text-align: center; }
+        .stat-chip .val { font-size: 2rem; font-weight: 900; color: var(--cyan); line-height: 1; }
+        .stat-chip .lbl { font-size: 0.72rem; color: var(--text-2); text-transform: uppercase; letter-spacing: 0.08em; margin-top: 0.3rem; font-weight: 700; }
+    </style>
+</head>
+<body style="display:flex; flex-direction:column; min-height:100vh;">
+
+    <header>
+        <div class="header-container">
+            <a class="logo" href="{{ url_for('dashboard') }}">
+                <svg class="logo-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z"/><path d="m12 15-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z"/></svg>
+                SmartFit <span class="badge" style="margin-left:0.6rem;">AI</span>
+            </a>
+            <nav>
+                <a href="{{ url_for('news') }}">Actualités</a>
+                <div class="nav-sep"></div>
+                <a href="{{ url_for('dashboard') }}">Vue Tactique</a>
+                <a href="{{ url_for('tracker') }}" class="active">Analyse</a>
+                <a href="{{ url_for('challenges') }}">Objectifs</a>
+                <a href="{{ url_for('community') }}">Réseau</a>
+                <div class="nav-sep"></div>
+                <a href="{{ url_for('profile') }}">
+                    <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
+                    Profil
+                </a>
+                {% if current_user.is_authenticated and current_user.is_admin %}
+                <a href="{{ url_for('admin_dashboard') }}" style="background:rgba(244,63,94,0.12); color:var(--red); border:1px solid rgba(244,63,94,0.3); margin-left:0.5rem;">⚙ Admin</a>
+                {% endif %}
+            </nav>
+        </div>
+    </header>
+
+    <main class="page-main" style="flex-grow:1;">
+
+        <!-- PAGE HEADER -->
+        <div class="page-header">
+            <div class="page-header-title">
+                <span class="page-header-eyebrow">Intelligence Artificielle · Rapport Médical</span>
+                <h1>Analyse & <span class="text-gradient">Débrief IA</span></h1>
+                <p style="margin-top:0.3rem; font-size:0.95rem;">Rapport personnalisé généré par Gemini AI à partir de votre historique de fatigue.</p>
+            </div>
+        </div>
+
+        {% if dates|length == 0 %}
+        <!-- ÉTAT VIDE -->
+        <div class="glass-card" style="text-align:center; padding:4rem 2rem;">
+            <div style="font-size:3rem; margin-bottom:1rem;">📊</div>
+            <h2 style="font-size:1.4rem; margin-bottom:0.6rem;">Aucune donnée disponible</h2>
+            <p style="max-width:400px; margin:0 auto 1.5rem;">Commencez par enregistrer votre niveau de fatigue depuis la Vue Tactique pour initialiser votre suivi.</p>
+            <a href="{{ url_for('dashboard') }}" class="btn-primary" style="display:inline-flex; width:auto; padding:0.8rem 2rem; text-decoration:none;">
+                Aller à la Vue Tactique
+            </a>
+        </div>
+
+        {% else %}
+
+        <!-- STATISTIQUES RAPIDES -->
+        {% set avg = (levels | sum / levels | length) | round(1) %}
+        {% set last = levels[-1] %}
+        {% set count = levels | length %}
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(160px, 1fr)); gap:1rem; margin-bottom:2rem;">
+            <div class="stat-chip">
+                <div class="val">{{ last }}/10</div>
+                <div class="lbl">Dernière mesure</div>
+            </div>
+            <div class="stat-chip">
+                <div class="val">{{ avg }}</div>
+                <div class="lbl">Moyenne globale</div>
+            </div>
+            <div class="stat-chip">
+                <div class="val">{{ count }}</div>
+                <div class="lbl">Enregistrements</div>
+            </div>
+            <div class="stat-chip">
+                <div class="val {{ 'text-accent' if last <= 4 else '' }}" style="{{ 'color:var(--red)' if last >= 8 else ('color:var(--amber)' if last >= 5 else '') }}">
+                    {{ '🟢' if last <= 3 else ('🟡' if last <= 6 else ('🟠' if last <= 8 else '🔴')) }}
+                </div>
+                <div class="lbl">État actuel</div>
+            </div>
+        </div>
+
+        <!-- LAYOUT 2 COLONNES : Graphique + Rapport IA -->
+        <div style="display:grid; grid-template-columns:1fr; gap:2rem;">
+            
+            <!-- Graphique -->
+            <div class="glass-card">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1.5rem;">
+                    <div>
+                        <h2 style="font-size:1.2rem; margin-bottom:0.2rem;">Courbe d'évolution</h2>
+                        <p style="font-size:0.82rem;">Historique complet de votre fatigue physiologique.</p>
+                    </div>
+                    <span class="badge">{{ count }} mesures</span>
+                </div>
+                <canvas id="fatigueChart" height="110"></canvas>
+            </div>
+
+            <!-- RAPPORT IA -->
+            <div class="glass-card" style="border-color: rgba(0, 229, 255, 0.15);">
+                
+                <!-- En-tête du rapport -->
+                <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:1.5rem; padding-bottom:1.2rem; border-bottom:1px solid var(--border);">
+                    <div style="display:flex; align-items:center; gap:0.75rem;">
+                        <div style="width:42px; height:42px; background:var(--cyan-dim); border:1px solid var(--border-glow); border-radius:12px; display:flex; align-items:center; justify-content:center; font-size:1.2rem; flex-shrink:0;">🧠</div>
+                        <div>
+                            <p style="font-weight:800; color:var(--text-1); margin:0; font-size:1rem;">MedAI — Débrief Santé</p>
+                            <p style="font-size:0.78rem; color:var(--cyan); margin:0;">Gemini AI · Généré maintenant</p>
+                        </div>
+                    </div>
+                    <span class="badge">Rapport IA</span>
+                </div>
+
+                <!-- Contenu du rapport -->
+                {% if report_error %}
+                <div class="alert alert-error">⚠ {{ report_error }}</div>
+                {% elif ai_report %}
+                <div class="ai-report-body" id="reportContent">
+                    {{ ai_report | replace('**', '<strong>', 1) | safe }}
+                </div>
+                <script>
+                    // Rendu markdown simple : **texte** → <strong>texte</strong>
+                    document.addEventListener('DOMContentLoaded', () => {
+                        const el = document.getElementById('reportContent');
+                        if (!el) return;
+                        let html = el.innerHTML;
+                        // Gras
+                        html = html.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+                        // Listes
+                        html = html.replace(/^[-•]\s(.+)$/gm, '<li>$1</li>');
+                        html = html.replace(/(<li>.*<\/li>)/gs, '<ul>$1</ul>');
+                        // Titres numérotés
+                        html = html.replace(/^\d\.\s\*\*(.*?)\*\*/gm, '<h3>$1</h3>');
+                        // Paragraphes
+                        html = html.replace(/\n\n/g, '</p><p>');
+                        el.innerHTML = '<p>' + html + '</p>';
+                    });
+                </script>
+                {% else %}
+                <div style="text-align:center; padding:2rem; color:var(--text-2);">
+                    <div style="font-size:2rem; margin-bottom:0.5rem;">⏳</div>
+                    <p>Rapport en cours de génération…</p>
+                </div>
+                {% endif %}
+
+                <!-- Footer du rapport -->
+                <div style="margin-top:1.5rem; padding-top:1rem; border-top:1px solid var(--border); display:flex; align-items:center; gap:0.5rem;">
+                    <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" style="color:var(--text-3); flex-shrink:0;"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                    <p style="font-size:0.72rem; color:var(--text-3); margin:0;">Ce rapport est généré par l'IA à titre informatif. Il ne remplace pas un avis médical professionnel.</p>
+                </div>
+            </div>
+
+        </div>
+
+        {% endif %}
+    </main>
+
+    {% if dates|length > 0 %}
+    <script id="chart-dates"  type="application/json">{{ dates  | tojson | safe }}</script>
+    <script id="chart-levels" type="application/json">{{ levels | tojson | safe }}</script>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const chartDates  = JSON.parse(document.getElementById('chart-dates').textContent);
+            const chartLevels = JSON.parse(document.getElementById('chart-levels').textContent);
+            const ctx = document.getElementById('fatigueChart').getContext('2d');
+
+            const gradient = ctx.createLinearGradient(0, 0, 0, 350);
+            gradient.addColorStop(0,   'rgba(0, 229, 255, 0.18)');
+            gradient.addColorStop(1,   'rgba(0, 229, 255, 0.0)');
+
+            new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: chartDates,
+                    datasets: [{
+                        label: 'Fatigue',
+                        data: chartLevels,
+                        borderColor: '#00e5ff',
+                        backgroundColor: gradient,
+                        borderWidth: 2.5,
+                        pointBackgroundColor: '#060611',
+                        pointBorderColor: '#00e5ff',
+                        pointBorderWidth: 2,
+                        pointRadius: 5,
+                        fill: true,
+                        tension: 0.4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            backgroundColor: 'rgba(6,6,17,0.95)',
+                            borderColor: 'rgba(0,229,255,0.2)',
+                            borderWidth: 1,
+                            titleColor: '#00e5ff',
+                            bodyColor: '#8892aa',
+                            padding: 12,
+                            titleFont: { family: 'Inter', weight: '700' }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: false, min: 0, max: 10,
+                            grid: { color: 'rgba(255,255,255,0.04)' },
+                            ticks: { color: '#50596a', stepSize: 2 },
+                            border: { color: 'transparent' }
+                        },
+                        x: {
+                            grid: { display: false },
+                            ticks: { color: '#50596a' },
+                            border: { color: 'transparent' }
+                        }
+                    }
+                }
+            });
+        });
+    </script>
+    {% endif %}
+
+</body>
+</html>

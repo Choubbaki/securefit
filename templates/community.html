@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Réseau Clientèle - SmartFit AI</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body style="display: flex; flex-direction: column; min-height: 100vh;">
+
+    <header>
+        <div class="header-container">
+            <div class="logo">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right:8px; color:var(--primary);"><path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z"></path></svg>
+                SmartFit <span class="badge">Professionnel</span>
+            </div>
+            <nav style="display: flex; gap: 1rem; align-items: center; overflow-x: auto;">
+                <a href="{{ url_for('news') }}" style="font-size: 0.9rem; color: var(--text-main); font-weight: 600;">📰 Actualités</a>
+                <div style="width: 1px; height: 16px; background: var(--border); margin: 0 0.5rem;"></div>
+                <a href="{{ url_for('dashboard') }}" style="font-size: 0.9rem;">Vue d'ensemble</a>
+                <a href="{{ url_for('tracker') }}" style="font-size: 0.9rem;">Analyser</a>
+                <a href="{{ url_for('challenges') }}" style="font-size: 0.9rem;">Objectifs</a>
+                <a href="{{ url_for('community') }}" style="color: var(--primary); font-weight: 600; font-size: 0.9rem; border-bottom: 2px solid var(--primary); border-radius: 0; padding-bottom: 0.3rem;">Réseau ODD3</a>
+                <div style="width: 1px; height: 16px; background: var(--border); margin: 0 0.5rem;"></div>
+                <a href="{{ url_for('profile') }}" style="font-size: 0.9rem; display: flex; align-items: center; gap: 6px;">
+                    <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>Profil
+                </a>
+            
+                {% if current_user.is_authenticated and current_user.is_admin %}
+                <a href="{{ url_for('admin_dashboard') }}" style="background: var(--alert-error, #dc2626); color: #fff; padding: 0.3rem 0.8rem; border-radius: 6px; font-size: 0.8rem; font-weight: 700; text-decoration: none;">⚙️ ADMIN</a>
+                {% endif %}
+            </nav>
+        </div>
+    </header>
+
+    <main style="max-width: 1600px; margin: 0 auto; padding: 3rem 3rem; width: 100%; flex-grow: 1;">
+        
+        <div style="margin-bottom: 3rem;">
+            <h2 style="font-size: 2rem; font-weight: 800; color: var(--text-main);">Réseau Évaluatif (ODD 3)</h2>
+            <p style="color: var(--text-muted); font-size: 1rem; margin-top:0.3rem;">Classement hiérarchique basé sur l'intégrité des protocoles de santé. Données réelles.</p>
+        </div>
+
+        <div class="glass-card" style="padding: 0; overflow: hidden;">
+            
+            <div class="leaderboard-header">
+                <div>Rang</div>
+                <div>Identifiant</div>
+                <div style="text-align:right;">Score</div>
+            </div>
+
+            {% for user in users %}
+            <div class="leaderboard-row {{ 'me' if user.id == current_user.id else '' }}">
+                <div style="font-weight:900; font-size:1.05rem; color:{{ 'var(--cyan)' if loop.index <= 3 else 'var(--text-2)' }};">
+                    {% if loop.index == 1 %}🥇{% elif loop.index == 2 %}🥈{% elif loop.index == 3 %}🥉{% else %}#{{ loop.index }}{% endif %}
+                </div>
+                <div style="font-weight:600; font-size:0.95rem; color:var(--text-1); display:flex; align-items:center; gap:0.5rem;">
+                    {{ user.username }}
+                    {% if user.id == current_user.id %}
+                        <span class="badge" style="font-size:0.58rem;">vous</span>
+                    {% endif %}
+                </div>
+                <div style="font-weight:800; color:var(--text-1); text-align:right;">
+                    {{ user.points }} <span style="font-size:0.78rem; font-weight:500; color:var(--text-2);">pts</span>
+                </div>
+            </div>
+            {% endfor %}
+
+        </div>
+    </main>
+</body>
+</html>
+

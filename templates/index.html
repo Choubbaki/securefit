@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vue Tactique — SmartFit AI</title>
+    <meta name="description" content="Tableau de bord de santé personnalisé alimenté par l'IA Gemini. Suivi de fatigue, recommandations et gamification ODD 3.">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+
+    <header>
+        <div class="header-container">
+            <a class="logo" href="{{ url_for('dashboard') }}">
+                <svg class="logo-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z"/><path d="m12 15-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z"/></svg>
+                SmartFit <span class="badge" style="margin-left: 0.6rem;">AI</span>
+            </a>
+            <nav>
+                <a href="{{ url_for('news') }}">Actualités</a>
+                <div class="nav-sep"></div>
+                <a href="{{ url_for('dashboard') }}" class="active">Vue Tactique</a>
+                <a href="{{ url_for('tracker') }}">Analyse</a>
+                <a href="{{ url_for('challenges') }}">Objectifs</a>
+                <a href="{{ url_for('community') }}">Réseau</a>
+                <div class="nav-sep"></div>
+                <a href="{{ url_for('profile') }}">
+                    <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
+                    Profil
+                </a>
+                {% if current_user.is_authenticated and current_user.is_admin %}
+                <a href="{{ url_for('admin_dashboard') }}" style="background:rgba(244,63,94,0.12); color:var(--red); border:1px solid rgba(244,63,94,0.3); margin-left:0.5rem;">⚙ Admin</a>
+                {% endif %}
+            </nav>
+        </div>
+    </header>
+
+    <main class="page-main">
+
+        <!-- PAGE HEADER -->
+        <div class="page-header">
+            <div class="page-header-title">
+                <span class="page-header-eyebrow">Protocole ODD 3 · Actif</span>
+                <h1>Bienvenue, <span class="text-gradient">{{ current_user.username }}</span>.</h1>
+                <p style="margin-top:0.3rem; font-size: 0.95rem;">Votre tableau de bord santé en temps réel, piloté par l'IA Gemini.</p>
+            </div>
+            <div style="display:flex; align-items:center; gap:0.8rem; flex-shrink:0;">
+                <span class="badge">⬤ Connecté</span>
+                <span style="font-size:0.85rem; color:var(--text-2); font-weight:600;">{{ current_user.points }} pts</span>
+            </div>
+        </div>
+
+        <!-- GRILLE PRINCIPALE -->
+        <div class="dashboard-grid">
+
+            <!-- COLONNE GAUCHE : Slider de fatigue -->
+            <div class="glass-card">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1.5rem;">
+                    <div>
+                        <h2 style="font-size:1.3rem; margin-bottom:0.2rem;">Calibrage Biométrique</h2>
+                        <p style="font-size:0.85rem;">Indiquez votre niveau de fatigue perçu.</p>
+                    </div>
+                    <span class="badge" style="flex-shrink:0;">Scan actif</span>
+                </div>
+
+                <form method="POST" action="/">
+                    <label>Niveau de fatigue (1 — 10)</label>
+                    <div class="fatigue-wrapper">
+                        <input type="range" id="fatigueSlider" name="fatigue" min="1" max="10" value="{{ current_fatigue|default(5) }}">
+                        <div class="fatigue-labels-row">
+                            <span>Pleine Forme</span>
+                            <span>Épuisement</span>
+                        </div>
+                        <div class="fatigue-indicator">
+                            <div class="fatigue-value" id="fatigueValue">{{ current_fatigue|default(5) }}</div>
+                            <div class="fatigue-text" id="fatigueText">Système stable.</div>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn-primary" style="margin-top: 1.8rem;">
+                        <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+                        Générer le protocole IA
+                    </button>
+                </form>
+            </div>
+
+            <!-- COLONNE DROITE : Avatar Scan Médical -->
+            <div class="glass-card" style="display:flex; flex-direction:column; align-items:center; padding: 1.8rem;">
+                
+                <!-- Header carte -->
+                <div style="display:flex; justify-content:space-between; align-items:center; width:100%; margin-bottom:1.5rem;">
+                    <div>
+                        <p style="font-size:0.75rem; text-transform:uppercase; letter-spacing:0.1em; font-weight:800; color:var(--text-2); margin:0;">Scan Biométrique IA</p>
+                    </div>
+                    <div id="orbStatus" class="badge" style="margin:0;">⬤ Initialisation</div>
+                </div>
+
+                <!-- Image hologramme -->
+                <div style="position:relative; width:260px; height:260px; flex-shrink:0;">
+                    <div id="avatarHalo" style="position:absolute; inset:0; background:var(--cyan); filter:blur(55px); opacity:0.18; border-radius:50%; pointer-events:none; transition:all 0.6s;"></div>
+                    <img id="aiAvatar"
+                         src="{{ url_for('static', filename='img/avatar_optimal.png') }}"
+                         alt="Scan Médical IA"
+                         style="width:100%; height:100%; object-fit:cover; border-radius:20px; border:1px solid var(--border); position:relative; z-index:1; transition:opacity 0.25s;">
+                    <div id="avatarScore" style="position:absolute; bottom:-14px; left:50%; transform:translateX(-50%); background:rgba(6,6,17,0.95); border:2px solid var(--cyan); padding:4px 22px; border-radius:20px; font-weight:900; font-size:1.2rem; color:var(--text-1); z-index:2; white-space:nowrap; transition:all 0.5s; box-shadow:0 4px 16px rgba(0,0,0,0.5);">
+                        {{ current_fatigue|default(5) }}/10
+                    </div>
+                </div>
+
+                <!-- Bas de carte -->
+                <div style="margin-top:2rem; text-align:center;">
+                    <p style="font-weight:800; color:var(--text-1); margin-bottom:0.25rem;">Analyse Corporelle</p>
+                    <p style="font-size:0.82rem; color:var(--text-2); margin:0;">Réagit en temps réel à votre fatigue.</p>
+                </div>
+            </div>
+
+        </div><!-- /.dashboard-grid -->
+
+        {% if tasks %}
+        <!-- PLAN D'ACTION IA -->
+        <div style="margin-top:3rem; padding-top:2.5rem; border-top:1px solid var(--border);">
+            <div style="margin-bottom:2rem;">
+                <span class="badge" style="margin-bottom:0.75rem; display:inline-flex;">Généré par Gemini IA</span>
+                <h2 class="text-gradient" style="font-size:1.9rem;">Protocoles d'urgence · Fatigue {{ current_fatigue }}</h2>
+            </div>
+
+            <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(240px, 1fr)); gap:1.5rem;">
+                {% for task in tasks %}
+                {% set icon_map = {'sleep':'😴','water':'💧','exercise':'🔋','nutrition':'🥗','stretch':'🧘','breathe':'🌬️','walk':'🏃','meditation':'🧬'} %}
+                {% set color_map = {'high':{'color':'var(--red)','title':'Critique'},'medium':{'color':'var(--amber)','title':'Important'},'low':{'color':'var(--green)','title':'Secondaire'}} %}
+                {% set props = color_map.get(task.priority, color_map['medium']) %}
+                {% set icon  = icon_map.get(task.icon, '⚡') %}
+
+                <div class="ai-task-card" style="--card-color: {{ props.color }};">
+                    <div class="task-priority-badge">{{ props.title }}</div>
+                    <div class="task-icon-wrapper">{{ icon }}</div>
+                    <h3 class="task-title">{{ task.title }}</h3>
+                    <p class="task-desc">{{ task.description }}</p>
+                    <div class="task-dur">
+                        <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                        {{ task.duration }}
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+
+    </main>
+
+    <script>
+        // ── Avatar biométrique dynamique ──────────────────────────────
+        (function() {
+            const initFatigue = {{ current_fatigue|default(5) }};
+            const avatarImg   = document.getElementById('aiAvatar');
+            const halo        = document.getElementById('avatarHalo');
+            const scoreLbl    = document.getElementById('avatarScore');
+            const statusBadge = document.getElementById('orbStatus');
+
+            const SRC = {
+                optimal:  "{{ url_for('static', filename='img/avatar_optimal.png') }}",
+                warning:  "{{ url_for('static', filename='img/avatar_warning.png') }}",
+                critical: "{{ url_for('static', filename='img/avatar_critical.png') }}"
+            };
+
+            function state(f) {
+                if (f <= 4) return { src: SRC.optimal,  color:'var(--cyan)',  glow:'rgba(0,229,255,0.5)',   label:'⬤ Optimal' };
+                if (f <= 8) return { src: SRC.warning,  color:'var(--amber)', glow:'rgba(245,158,11,0.5)',  label:'⚠ Tensions' };
+                return           { src: SRC.critical, color:'var(--red)',   glow:'rgba(244,63,94,0.5)',   label:'🔴 Critique' };
+            }
+
+            function update(f) {
+                const s = state(f);
+                avatarImg.style.opacity = '0.3';
+                setTimeout(() => {
+                    if (!avatarImg.src.endsWith(s.src.split('/').pop())) avatarImg.src = s.src;
+                    avatarImg.style.opacity = '1';
+                }, 180);
+                halo.style.background = s.color;
+                scoreLbl.textContent = f + '/10';
+                scoreLbl.style.borderColor = s.color;
+                scoreLbl.style.boxShadow   = `0 0 14px ${s.glow}`;
+                statusBadge.textContent    = s.label;
+                statusBadge.style.color    = s.color;
+                statusBadge.style.borderColor = s.glow;
+                statusBadge.style.background  = s.glow.replace('0.5)', '0.1)');
+            }
+
+            window.addEventListener('fatigue-update', e => update(e.detail));
+            update(initFatigue);
+        })();
+
+        // ── Slider ────────────────────────────────────────────────────
+        document.addEventListener('DOMContentLoaded', () => {
+            const slider = document.getElementById('fatigueSlider');
+            const valEl  = document.getElementById('fatigueValue');
+            const txtEl  = document.getElementById('fatigueText');
+            if (!slider) return;
+            slider.addEventListener('input', e => {
+                const v = +e.target.value;
+                valEl.textContent = v;
+                txtEl.textContent = v <= 3 ? "Capacités à 100%."
+                    : v <= 6 ? "Paramètres stables."
+                    : v <= 8 ? "Alerte — Déplétion détectée."
+                    :          "CRITIQUE — Arrêt recommandé.";
+                window.dispatchEvent(new CustomEvent('fatigue-update', { detail: v }));
+            });
+        });
+    </script>
+
+</body>
+</html>

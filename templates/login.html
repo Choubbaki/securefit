@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Connexion - SmartFit AI</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body style="background: var(--bg-body); margin: 0; padding: 0;">
+
+    <div class="auth-layout">
+        
+        <!-- MOITIÉ GAUCHE : FORMULAIRE DE CONNEXION -->
+        <div class="auth-form-container">
+            <div style="max-width: 400px; width: 100%;">
+                
+                <div style="margin-bottom: 3rem;">
+                    <div style="display: inline-flex; align-items: center; justify-content: center; width: 56px; height: 56px; background: var(--primary-light); color: var(--primary-dark); border-radius: 16px; margin-bottom: 1.5rem;">
+                        <svg width="28" height="28" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+                    </div>
+                    <h2 style="font-size: 2rem; margin-bottom: 0.5rem; font-weight: 800; color: var(--text-main);">Discipline & Résultats</h2>
+                    <p style="color: var(--text-muted); font-size: 1rem;">Connectez-vous pour passer à l'action.</p>
+                </div>
+
+                {% with messages = get_flashed_messages(with_categories=true) %}
+                  {% if messages %}
+                    {% for category, message in messages %}
+                        <div class="alert alert-{{ 'error' if category == 'error' else 'info' }}">
+                          {{ message }}
+                        </div>
+                    {% endfor %}
+                  {% endif %}
+                {% endwith %}
+
+                <form method="POST" action="{{ url_for('login') }}">
+                    <div class="mb-3">
+                        <label>Identifiant Patient</label>
+                        <input type="text" name="username" class="auth-input" required placeholder="Votre profil de combat">
+                    </div>
+                    
+                    <div class="mb-4">
+                        <label>Mot de passe protégé</label>
+                        <input type="password" name="password" class="auth-input" required placeholder="••••••••">
+                    </div>
+                    
+                    <button type="submit" class="btn-primary" style="margin-top: 1.5rem;">Entrer dans l'Arène</button>
+                </form>
+                
+                <p style="margin-top: 2.5rem; text-align: left; font-size: 0.95rem; color: var(--text-muted);">
+                    Pas encore suivi ? <a href="{{ url_for('register') }}" style="color: var(--primary); font-weight: 700; text-decoration: none; text-shadow: 0 0 10px rgba(0, 240, 255, 0.3);">Commencer l'entrainement</a>
+                </p>
+                
+                <div style="margin-top: 3rem; text-align: left; font-size: 0.8rem; color: var(--text-muted);">
+                    &copy; 2026 SmartFit AI - ODD 3 YoungMinds
+                </div>
+            </div>
+        </div>
+
+        <!-- MOITIÉ DROITE : IMAGE IA ET BRANDING -->
+        <div class="auth-image">
+            <img src="{{ url_for('static', filename='img/auth_bg.png') }}" alt="SmartFit AI Hardcore Fitness Background">
+            
+            <div style="position: absolute; top: 3rem; right: 3rem; z-index: 20; color: white; display: flex; align-items: center; font-size: 1.5rem; font-weight: 800;">
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="margin-right:12px; color:var(--primary); filter: drop-shadow(0 0 8px var(--primary));"><path stroke-linecap="round" stroke-linejoin="round" d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z"></path></svg>
+                SmartFit AI
+            </div>
+            
+            <div style="position: absolute; bottom: 4rem; left: 3rem; right: 3rem; z-index: 20; color: white; text-align: right;">
+                <h1 class="text-gradient" style="font-size: 3.8rem; font-weight: 900; line-height: 1.1; letter-spacing: -2px; margin-bottom: 1rem; text-transform: uppercase;">Hack Your<br>Health.</h1>
+                <p style="font-size: 1.2rem; opacity: 0.9; padding-left: 30%; font-weight: 500; text-shadow: 0 2px 4px rgba(0,0,0,0.5);">La discipline est le seul pont entre vos objectifs actuels et la réalité de vos futures performances.</p>
+            </div>
+        </div>
+    </div>
+
+</body>
+</html>

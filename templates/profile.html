@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Profil et Paramètres - SmartFit AI</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body style="display: flex; flex-direction: column; min-height: 100vh;">
+
+    <header>
+        <div class="header-container">
+            <div class="logo">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right:8px; color:var(--primary);"><path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z"></path></svg>
+                SmartFit <span class="badge">Professionnel</span>
+            </div>
+            <nav style="display: flex; gap: 1rem; align-items: center; overflow-x: auto;">
+                <a href="{{ url_for('news') }}" style="font-size: 0.9rem; color: var(--text-main); font-weight: 600;">📰 Actualités</a>
+                <div style="width: 1px; height: 16px; background: var(--border); margin: 0 0.5rem;"></div>
+                <a href="{{ url_for('dashboard') }}" style="font-size: 0.9rem;">Vue d'ensemble</a>
+                <a href="{{ url_for('tracker') }}" style="font-size: 0.9rem;">Analyser</a>
+                <a href="{{ url_for('challenges') }}" style="font-size: 0.9rem;">Objectifs</a>
+                <a href="{{ url_for('community') }}" style="font-size: 0.9rem;">Réseau ODD3</a>
+                <div style="width: 1px; height: 16px; background: var(--border); margin: 0 0.5rem;"></div>
+                <a href="{{ url_for('profile') }}" style="color: var(--primary); font-weight: 600; font-size: 0.9rem; border-bottom: 2px solid var(--primary); border-radius: 0; padding-bottom: 0.3rem; display: flex; align-items: center; gap: 6px;">
+                    <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>Profil
+                </a>
+            
+                {% if current_user.is_authenticated and current_user.is_admin %}
+                <a href="{{ url_for('admin_dashboard') }}" style="background: var(--alert-error, #dc2626); color: #fff; padding: 0.3rem 0.8rem; border-radius: 6px; font-size: 0.8rem; font-weight: 700; text-decoration: none;">⚙️ ADMIN</a>
+                {% endif %}
+            </nav>
+        </div>
+    </header>
+
+    <main style="display: flex; align-items: center; justify-content: center; flex-grow: 1; padding: 2rem;">
+        <div class="glass-card" style="max-width: 600px; width: 100%; padding: 2.5rem;">
+            
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem; border-bottom: 1px solid var(--border); padding-bottom: 1.5rem;">
+                <div>
+                    <h2 style="font-size: 1.6rem; font-weight: 800; color: var(--text-main);">Paramètres du Compte</h2>
+                    <p style="color: var(--text-muted); font-size: 0.9rem; margin-top:0.2rem;">Gestion des habilitations de santé.</p>
+                </div>
+                <a href="{{ url_for('logout') }}" style="color: #fff; font-size: 0.85rem; font-weight: 600; text-decoration: none; padding: 0.5rem 1rem; border: 1px solid var(--red); border-radius: 6px; background: rgba(244, 63, 94, 0.2); transition: var(--transition);" onmouseover="this.style.background='rgba(244, 63, 94, 0.4)'" onmouseout="this.style.background='rgba(244, 63, 94, 0.2)'">Se Déconnecter</a>
+            </div>
+            
+            {% with messages = get_flashed_messages(with_categories=true) %}
+              {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ 'error' if category == 'error' else 'info' }}">
+                      {{ message }}
+                    </div>
+                {% endfor %}
+              {% endif %}
+            {% endwith %}
+
+            {% if current_user.email and not current_user.is_verified %}
+            <div class="alert alert-error" style="display: flex; justify-content: space-between; align-items: center;">
+                <div>
+                    <strong style="display:block;">Identification Requise</strong>
+                    <span style="font-size:0.8rem;">Adresse non confirmée.</span>
+                </div>
+                <a href="{{ url_for('resend_verification') }}" style="color: inherit; font-size:0.8rem; font-weight: 700; text-decoration: underline;">Renvoyer Mail</a>
+            </div>
+            {% elif current_user.is_verified %}
+            <div class="alert alert-success">
+                <strong>Habilitation Validée</strong> - Conformité atteinte.
+            </div>
+            {% endif %}
+
+            <form method="POST" action="{{ url_for('profile') }}">
+                <div class="mb-3">
+                    <label>Identifiant Patient</label>
+                    <input type="text" value="{{ current_user.username }}" disabled style="background: var(--bg-body); cursor: not-allowed; color: var(--text-muted);">
+                </div>
+                
+                <div class="mb-3">
+                    <label>E-mail Sécurisé</label>
+                    <input type="email" name="email" value="{{ current_user.email or '' }}" required>
+                </div>
+
+                <div class="mb-4">
+                    <label>Contact Urgence / Optionnel</label>
+                    <input type="tel" name="phone" value="{{ current_user.phone or '' }}">
+                </div>
+                
+                <button type="submit" class="btn-primary">Appliquer les modifications de registre</button>
+            </form>
+        </div>
+    </main>
+
+</body>
+</html>
+
